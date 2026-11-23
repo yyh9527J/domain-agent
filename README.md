@@ -1,5 +1,10 @@
 # Domain Agent
 
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
+[![LangGraph](https://img.shields.io/badge/langgraph-0.2%2B-green)](https://langchain-ai.github.io/langgraph/)
+[![FastAPI](https://img.shields.io/badge/fastapi-0.115%2B-teal)](https://fastapi.tiangolo.com/)
+[![License](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
+
 领域配置化的 **LangGraph 数据 / 文档助手框架**，内置校园示例。
 
 核心能力与行业无关：自然语言提问 → 意图路由 → 只读 SQL 或本地文档检索 → 工具调用 → 回答。
@@ -304,3 +309,16 @@ python -m compileall -q agent_core app eval
 - LangGraph Checkpointer 持久化会话（当前为进程内 LRU）
 - Dockerfile / GitHub Actions
 - 更细的 SQL EXPLAIN 与慢查询保护
+
+## 相关项目
+
+同作者的另一个 LangGraph + FastAPI 项目：
+- [general-search-agent](https://github.com/yyh9527J/general-search-agent) — 通用网页搜索 Agent，支持招聘、商品检索，意图确认门禁 + 博查 API + SQLite 去重 + CSV 导出。
+
+## License
+
+MIT License — 详见 [LICENSE](LICENSE) 文件。本项目仅供学习交流使用，商用请遵守 DeepSeek API 的各自条款。
+
+## 作者
+
+[yyh9527J · GitHub](https://github.com/yyh9527J)
