@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Domain Agent</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --panel: #ffffff;
+      --text: #1f2023;
+      --muted: #8a8f98;
+      --line: #ececee;
+      --soft: #f4f4f5;
+      --accent: #111111;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, textarea { font: inherit; }
+
+    .app {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ---------- 侧边栏 ---------- */
+    .sidebar {
+      width: 236px;
+      flex: none;
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      padding: 14px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 2px 6px 12px;
+      color: #2a2b2f;
+    }
+
+    .brand-mark {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 9px;
+      letter-spacing: .3px;
+      display: grid;
+      place-items: center;
+    }
+
+    .new-chat {
+      width: 100%;
+      border: 1px solid #e5e5e8;
+      background: #fff;
+      border-radius: 999px;
+      padding: 9px 12px;
+      text-align: left;
+      font-size: 13px;
+      color: #3c4043;
+      cursor: pointer;
+      transition: background .15s ease;
+    }
+
+    .new-chat:hover { background: #f6f6f7; }
+
+    .nav-label {
+      font-size: 11px;
+      color: #a0a4aa;
+      margin: 16px 8px 6px;
+      letter-spacing: .2px;
+    }
+
+    .project-item {
+      font-size: 12.5px;
+      color: #4b4f55;
+      background: #f7f7f8;
+      border-radius: 8px;
+      padding: 7px 9px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding-bottom: 8px;
+    }
+
+    .history-empty {
+      font-size: 12px;
+      color: #b0b4ba;
+      padding: 6px 9px;
+    }
+
+    .history-item {
+      border: 0;
+      background: transparent;
+      text-align: left;
+      font-size: 12.5px;
+      color: #4b4f55;
+      padding: 8px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-item:hover { background: #f5f5f6; }
+    .history-item.active { background: #efeff1; color: #1f2023; font-weight: 500; }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--line);
+      padding: 10px 8px 2px;
+      font-size: 11px;
+      color: #a8acb2;
+      line-height: 1.6;
+    }
+
+    /* ---------- 主区域 ---------- */
+    .main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      height: 52px;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      border-bottom: 1px solid #f0f0f1;
+      background: rgba(250, 250, 250, .88);
+      backdrop-filter: blur(8px);
+    }
+
+    .domain-badge {
+      font-size: 12px;
+      color: #5f6368;
+      background: #fff;
+      border: 1px solid #e8e8ea;
+      border-radius: 999px;
+      padding: 5px 11px;
+    }
+
+    .ghost {
+      border: 0;
+      background: transparent;
+      color: #8a8f98;
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .ghost:hover { background: #f0f0f2; color: #4b4f55; }
+
+    .top-actions { display: flex; align-items: center; gap: 2px; }
+
+    .mobile-new { display: none; }
+
+    .conversation {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 20px 8px;
+      scroll-behavior: smooth;
+    }
+
+    .welcome {
+      width: 100%;
+      max-width: 760px;
+      margin: auto;
+      padding: 4vh 0 24px;
+      text-align: center;
+    }
+
+    .welcome h1 {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -.3px;
+      margin: 0 0 10px;
+    }
+
+    .welcome .sub {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .messages {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding-bottom: 20px;
+    }
+
+    .msg { display: flex; flex-direction: column; }
+    .msg.user { align-items: flex-end; }
+    .msg.agent { align-items: flex-start; }
+
+    .bubble {
+      font-size: 14px;
+      line-height: 1.75;
+      padding: 12px 16px;
+      border-radius: 16px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .user .bubble {
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 6px;
+      max-width: 78%;
+    }
+
+    .agent .bubble {
+      background: #fff;
+      border: 1px solid var(--line);
+      color: #202124;
+      border-bottom-left-radius: 6px;
+      max-width: 88%;
+    }
+
+    .meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+      font-size: 11px;
+      color: #9aa0a6;
+    }
+
+    .chip {
+      background: #f1f1f3;
+      border-radius: 999px;
+      padding: 2px 8px;
+      color: #6b7077;
+    }
+
+    .typing .bubble {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 15px 16px;
+    }
+
+    .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #b4b8be;
+      animation: blink 1.2s infinite ease-in-out;
+    }
+
+    .dot:nth-child(2) { animation-delay: .18s; }
+    .dot:nth-child(3) { animation-delay: .36s; }
+
+    @keyframes blink {
+      0%, 80%, 100% { opacity: .25; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-2px); }
+    }
+
+    /* ---------- 输入区 ---------- */
+    .composer-area {
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 20px 16px;
+    }
+
+    .composer {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid #e4e4e7;
+      border-radius: 26px;
+      padding: 7px 7px 7px 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, .045);
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+
+    .composer:focus-within {
+      border-color: #c9c9cf;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .07);
+    }
+
+    #input {
+      flex: 1;
+      border: 0;
+      outline: 0;
+      resize: none;
+      background: transparent;
+      padding: 8px 0;
+      font-size: 14px;
+      line-height: 1.5;
+      max-height: 160px;
+      color: var(--text);
+    }
+
+    #input::placeholder { color: #a7abb1; }
+
+    .attach {
+      width: 34px;
+      height: 34px;
+      flex: none;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: #8a8f98;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .attach:hover { background: #f2f2f4; color: #4b4f55; }
+
+    .send {
+      width: 36px;
+      height: 36px;
+      flex: none;
+      border: 0;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background .15s ease;
+    }
+
+    .send:hover { background: #2b2b2e; }
+    .send:disabled { background: #d5d5d9; cursor: not-allowed; }
+
+    .hint {
+      margin: 0;
+      font-size: 11px;
+      color: #a7abb1;
+    }
+
+    /* ---------- 弹窗 ---------- */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(20, 20, 24, .28);
+    }
+
+    .modal[hidden] { display: none; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .16);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .modal-head h2 { margin: 0; font-size: 16px; font-weight: 600; }
+
+    .close {
+      border: 0;
+      background: transparent;
+      color: #9aa0a6;
+      font-size: 20px;
+      line-height: 1;
+      padding: 4px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .close:hover { background: #f2f2f4; color: #4b4f55; }
+
+    .modal-sub {
+      margin: 0 0 16px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .conn-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .conn-empty { font-size: 12px; color: #a0a4aa; padding: 6px 2px; }
+
+    .conn-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .conn-main { min-width: 0; }
+
+    .conn-name {
+      font-size: 13px;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+
+    .current-pill {
+      font-size: 10px;
+      color: #2f7d4f;
+      background: #eaf5ee;
+      border-radius: 999px;
+      padding: 2px 7px;
+    }
+
+    .conn-addr {
+      display: block;
+      margin-top: 3px;
+      font-size: 12px;
+      color: #8a8f98;
+      word-break: break-all;
+    }
+
+    .mini {
+      flex: none;
+      border: 1px solid #e4e4e7;
+      background: #fff;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: #4b4f55;
+      cursor: pointer;
+    }
+
+    .mini:hover { background: #f7f7f8; }
+    .mini:disabled { color: #b0b4ba; cursor: default; background: #fafafa; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-grid label,
+    .field label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      color: #6b7077;
+    }
+
+    .form-grid input,
+    .field input,
+    .field textarea {
+      border: 1px solid #e4e4e7;
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 13px;
+      color: var(--text);
+      background: #fcfcfd;
+      outline: 0;
+    }
+
+    .form-grid input:focus,
+    .field input:focus,
+    .field textarea:focus {
+      border-color: #c9c9cf;
+      background: #fff;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+
+    .field textarea { resize: vertical; min-height: 78px; line-height: 1.6; }
+
+    .primary {
+      border: 0;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .primary:hover { background: #2b2b2e; }
+    .primary:disabled { background: #c9c9cf; cursor: not-allowed; }
+
+    .form-msg {
+      min-height: 16px;
+      margin: 10px 0 0;
+      font-size: 12px;
+      color: #b3261e;
+      line-height: 1.6;
+    }
+
+    .form-msg.ok { color: #2f7d4f; }
+
+    /* ---------- 滚动条 ---------- */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: #e2e2e5; border-radius: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    /* ---------- 窄屏 ---------- */
+    @media (max-width: 820px) {
+      .sidebar { display: none; }
+      .mobile-new { display: inline-block; }
+      .conversation { padding: 18px 14px 4px; }
+      .welcome h1 { font-size: 23px; }
+      .composer-area { padding: 8px 12px 12px; }
+      .hint { display: none; }
+      .user .bubble { max-width: 88%; }
+      .agent .bubble { max-width: 94%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">DA</span>
+        <span>Domain Agent</span>
+      </div>
+      <button class="new-chat" id="newChat" type="button">＋ 新建对话</button>
+
+      <div class="nav-label">项目</div>
+      <div class="project-item" id="projectName">加载中…</div>
+
+      <div class="nav-label">聊天</div>
+      <nav class="history" id="history"></nav>
+
+      <div class="sidebar-footer">只读 SQL · 本地文档检索<br />不会修改数据库</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <span class="domain-badge" id="domainBadge">加载中…</span>
+        <div class="top-actions">
+          <button class="ghost" id="dbButton" type="button">数据库连接</button>
+          <button class="ghost mobile-new" id="mobileNewChat" type="button">＋ 新对话</button>
+          <button class="ghost" id="clearChat" type="button">清空对话</button>
+        </div>
+      </header>
+
+      <section class="conversation" id="conversation">
+        <div class="welcome" id="welcome">
+          <h1>今天想查点什么？</h1>
+          <p class="sub" id="welcomeSub">查数据库、翻规章制度，直接问就行。</p>
+        </div>
+        <div class="messages" id="messages"></div>
+      </section>
+
+      <div class="composer-area">
+        <form class="composer" id="composer">
+          <button class="attach" id="attachFile" type="button" title="分析本地文件" aria-label="分析本地文件">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M21 12.5l-7.8 7.8a5 5 0 01-7.1-7.1l8.5-8.5a3.3 3.3 0 014.7 4.7l-8.5 8.5a1.6 1.6 0 01-2.3-2.3l7.8-7.8"
+                    stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <textarea id="input" rows="1" placeholder="问我学生、课程、成绩，或查规章制度…"></textarea>
+          <button class="send" id="send" type="submit" aria-label="发送">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 12.5V3.5M8 3.5L4 7.5M8 3.5L12 7.5" stroke="currentColor"
+                    stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </form>
+        <p class="hint">Enter 发送，Shift + Enter 换行 · 只读查询，不会修改数据库</p>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal" id="dbModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="dbTitle">
+      <div class="modal-head">
+        <h2 id="dbTitle">数据库连接</h2>
+        <button class="close" id="dbClose" type="button" aria-label="关闭">×</button>
+      </div>
+      <p class="modal-sub">切换后，助手后续查询会使用选中的连接。密码只保存在服务进程内，不会回显。</p>
+      <div class="conn-list" id="connList"></div>
+      <form id="connForm">
+        <div class="form-grid">
+          <label>别名<input name="name" value="default" maxlength="32" /></label>
+          <label>主机<input name="host" value="localhost" /></label>
+          <label>端口<input name="port" type="number" value="3306" min="1" max="65535" /></label>
+          <label>数据库<input name="database" value="school" /></label>
+          <label>用户<input name="user" value="root" /></label>
+          <label>密码<input name="password" type="password" autocomplete="off" /></label>
+        </div>
+        <p class="form-msg" id="connMsg"></p>
+        <button class="primary" id="connSubmit" type="submit">测试并切换</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="fileModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="fileTitle">
+      <div class="modal-head">
+        <h2 id="fileTitle">分析本地文件</h2>
+        <button class="close" id="fileClose" type="button" aria-label="关闭">×</button>
+      </div>
+      <p class="modal-sub">路径相对项目根目录，例如 domains/general/docs/README.md；只允许访问工作目录内的文件。</p>
+      <div class="field">
+        <label for="filePath">文件路径</label>
+        <input id="filePath" placeholder="domains/general/docs/README.md" />
+      </div>
+      <div class="field">
+        <label for="fileQuestion">想问什么（可选）</label>
+        <textarea id="fileQuestion" placeholder="例如：总结这份文档的要点，或列出其中的流程"></textarea>
+      </div>
+      <p class="form-msg" id="fileMsg"></p>
+      <button class="primary" id="fileSubmit" type="button">读取并分析</button>
+    </div>
+  </div>
+
+  <script>
+    const STORE_KEY = "domain-agent:sessions";
+    const ROUTE_LABELS = { database: "数据库", knowledge: "文档", file: "文件分析", chat: "闲聊" };
+
+    const $ = (id) => document.getElementById(id);
+    const state = {
+      sessionId: null,
+      messages: [],
+      sessions: [],
+      domain: null,
+      busy: false,
+    };
+
+    const apiKey =
+      new URLSearchParams(location.search).get("key") ||
+      sessionStorage.getItem("agent_api_key") ||
+      "";
+    if (apiKey) sessionStorage.setItem("agent_api_key", apiKey);
+
+    function headers(extra) {
+      const base = Object.assign({}, extra || {});
+      if (apiKey) base["X-API-Key"] = apiKey;
+      return base;
+    }
+
+    function scrollToBottom() {
+      const box = $("conversation");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function autoResize() {
+      const input = $("input");
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 160) + "px";
+    }
+
+    function setBusy(busy) {
+      state.busy = busy;
+      $("send").disabled = busy;
+    }
+
+    /* ---------- 领域信息 ---------- */
+    async function loadDomain() {
+      try {
+        const response = await fetch("/domain");
+        if (!response.ok) return;
+        state.domain = await response.json();
+        applyDomain(state.domain);
+      } catch (error) {
+        /* 页面离线时保持默认文案 */
+      }
+    }
+
+    function applyDomain(domain) {
+      document.title = domain.display_name || "Domain Agent";
+      $("domainBadge").textContent = domain.display_name || "Domain Agent";
+      $("projectName").textContent = "领域：" + (domain.display_name || domain.name);
+      $("welcomeSub").textContent =
+        domain.description || "查数据库、翻规章制度，直接问就行。";
+      $("input").placeholder = "向" + (domain.display_name || "助手") + "提问…";
+    }
+
+    /* ---------- 对话渲染 ---------- */
+    function metaNode(meta) {
+      const wrap = document.createElement("div");
+      wrap.className = "meta";
+
+      if (meta.route) {
+        const route = document.createElement("span");
+        route.className = "chip";
+        route.textContent = ROUTE_LABELS[meta.route] || meta.route;
+        wrap.appendChild(route);
+      }
+      (meta.used_tools || []).forEach((tool) => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = tool;
+        wrap.appendChild(chip);
+      });
+      if (meta.latency_ms) {
+        const latency = document.createElement("span");
+        latency.textContent = (meta.latency_ms / 1000).toFixed(1) + "s";
+        wrap.appendChild(latency);
+      }
+      return wrap;
+    }
+
+    function renderMessages() {
+      const box = $("messages");
+      box.innerHTML = "";
+
+      state.messages.forEach((message) => {
+        const row = document.createElement("div");
+        row.className = "msg " + message.role;
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.textContent = message.content;
+        row.appendChild(bubble);
+        if (message.meta) row.appendChild(metaNode(message.meta));
+        box.appendChild(row);
+      });
+
+      $("welcome").style.display = state.messages.length ? "none" : "block";
+      scrollToBottom();
+    }
+
+    function addMessage(role, content, meta) {
+      state.messages.push({ role, content, meta: meta || null });
+      renderMessages();
+      persistCurrent();
+    }
+
+    function showTyping() {
+      removeTyping();
+      const row = document.createElement("div");
+      row.className = "msg agent typing";
+      row.id = "typing";
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      for (let i = 0; i < 3; i += 1) {
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        bubble.appendChild(dot);
+      }
+      row.appendChild(bubble);
+      $("messages").appendChild(row);
+      $("welcome").style.display = "none";
+      scrollToBottom();
+    }
+
+    function removeTyping() {
+      const node = $("typing");
+      if (node) node.remove();
+    }
+
+    /* ---------- 会话持久化 ---------- */
+    function loadSessions() {
+      try {
+        state.sessions = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
+        if (!Array.isArray(state.sessions)) state.sessions = [];
+      } catch (error) {
+        state.sessions = [];
+      }
+    }
+
+    function saveSessions() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(state.sessions));
+      } catch (error) {
+        /* 本地存储不可用时只保留当前会话 */
+      }
+    }
+
+    function firstLine(messages) {
+      const user = messages.find((item) => item.role === "user");
+      const text = (user && user.content) || "新对话";
+      return text.length > 26 ? text.slice(0, 26) + "…" : text;
+    }
+
+    function persistCurrent() {
+      if (!state.sessionId) return;
+      let session = state.sessions.find((item) => item.id === state.sessionId);
+      if (!session) {
+        session = { id: state.sessionId, title: firstLine(state.messages), messages: [] };
+        state.sessions.unshift(session);
+      }
+      session.messages = state.messages.slice();
+      session.title = firstLine(state.messages);
+      session.updated = Date.now();
+      state.sessions = state.sessions.slice(0, 20);
+      saveSessions();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const box = $("history");
+      box.innerHTML = "";
+      if (!state.sessions.length) {
+        const empty = document.createElement("div");
+        empty.className = "history-empty";
+        empty.textContent = "还没有对话";
+        box.appendChild(empty);
+        return;
+      }
+      state.sessions.forEach((session) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "history-item" + (session.id === state.sessionId ? " active" : "");
+        button.textContent = session.title || "新对话";
+        button.title = session.title || "新对话";
+        button.addEventListener("click", () => openSession(session));
+        box.appendChild(button);
+      });
+    }
+
+    function openSession(session) {
+      state.sessionId = session.id;
+      state.messages = (session.messages || []).slice();
+      renderMessages();
+      renderHistory();
+      $("input").focus();
+    }
+
+    function newChat() {
+      state.sessionId = null;
+      state.messages = [];
+      renderMessages();
+      renderHistory();
+      $("input").focus();
+    }
+
+    async function clearChat() {
+      if (state.sessionId) {
+        try {
+          await fetch("/sessions/" + encodeURIComponent(state.sessionId), {
+            method: "DELETE",
+            headers: headers(),
+          });
+        } catch (error) {
+          /* 服务不可用时也要能清空本地记录 */
+        }
+        state.sessions = state.sessions.filter((item) => item.id !== state.sessionId);
+        saveSessions();
+      }
+      newChat();
+    }
+
+    /* ---------- 发送 ---------- */
+    async function submit() {
+      const input = $("input");
+      const text = input.value.trim();
+      if (!text || state.busy) return;
+
+      setBusy(true);
+      input.value = "";
+      autoResize();
+      addMessage("user", text);
+      showTyping();
+
+      try {
+        const response = await fetch("/chat", {
+          method: "POST",
+          headers: headers({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ message: text, session_id: state.sessionId }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.detail || "请求失败：" + response.status);
+        }
+
+        state.sessionId = data.session_id;
+        removeTyping();
+        addMessage("agent", data.answer || "（没有返回内容）", {
+          route: data.route,
+          used_tools: data.used_tools,
+          latency_ms: data.latency_ms,
+        });
+      } catch (error) {
+        removeTyping();
+        addMessage("agent", "请求失败：" + error.message);
+      } finally {
+        setBusy(false);
+        input.focus();
+      }
+    }
+
+    /* ---------- 弹窗与数据库连接 ---------- */
+    function openModal(id) { $(id).hidden = false; }
+    function closeModal(id) { $(id).hidden = true; }
+
+    async function refreshConnections(prefill) {
+      const list = $("connList");
+      list.innerHTML = "";
+      const loading = document.createElement("div");
+      loading.className = "conn-empty";
+      loading.textContent = "加载中…";
+      list.appendChild(loading);
+
+      try {
+        const response = await fetch("/database/connections", { headers: headers() });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || "加载失败：" + response.status);
+
+        list.innerHTML = "";
+        const connections = data.connections || [];
+        if (!connections.length) {
+          const empty = document.createElement("div");
+          empty.className = "conn-empty";
+          empty.textContent = "还没有保存的连接";
+          list.appendChild(empty);
+        }
+
+        connections.forEach((conn) => {
+          const row = document.createElement("div");
+          row.className = "conn-item";
+
+          const main = document.createElement("div");
+          main.className = "conn-main";
+          const name = document.createElement("span");
+          name.className = "conn-name";
+          name.textContent = conn.name;
+          main.appendChild(name);
+          if (conn.current) {
+            const pill = document.createElement("span");
+            pill.className = "current-pill";
+            pill.textContent = "当前";
+            main.appendChild(pill);
+          }
+          const addr = document.createElement("span");
+          addr.className = "conn-addr";
+          addr.textContent = conn.user + "@" + conn.host + ":" + conn.port + " / " + conn.database;
+          main.appendChild(addr);
+
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "mini";
+          button.textContent = conn.current ? "使用中" : "切换";
+          button.disabled = Boolean(conn.current);
+          button.addEventListener("click", () => switchConnection(conn.name));
+
+          row.append(main, button);
+          list.appendChild(row);
+        });
+
+        if (prefill) {
+          const current = connections.find((item) => item.current);
+          if (current) {
+            const form = $("connForm");
+            form.elements.name.value = current.name;
+            form.elements.host.value = current.host;
+            form.elements.port.value = current.port;
+            form.elements.database.value = current.database;
+            form.elements.user.value = current.user;
+            form.elements.password.value = "";
+          }
+        }
+      } catch (error) {
+        list.innerHTML = "";
+        const fail = document.createElement("div");
+        fail.className = "conn-empty";
+        fail.textContent = "加载失败：" + error.message;
+        list.appendChild(fail);
+      }
+    }
+
+    async function switchConnection(name) {
+      const msg = $("connMsg");
+      msg.className = "form-msg";
+      msg.textContent = "正在切换 " + name + "…";
+      try {
+        const response = await fetch(
+          "/database/connections/" + encodeURIComponent(name) + "/switch",
+          { method: "POST", headers: headers() }
+        );
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || "切换失败");
+        msg.className = "form-msg ok";
+        msg.textContent = data.message;
+        await refreshConnections(true);
+      } catch (error) {
+        msg.className = "form-msg";
+        msg.textContent = error.message;
+      }
+    }
+
+    $("dbButton").addEventListener("click", () => {
+      openModal("dbModal");
+      $("connMsg").textContent = "";
+      refreshConnections(true);
+    });
+    $("dbClose").addEventListener("click", () => closeModal("dbModal"));
+
+    $("connForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      const msg = $("connMsg");
+      const submit = $("connSubmit");
+      const body = {
+        name: form.elements.name.value.trim() || "default",
+        host: form.elements.host.value.trim(),
+        port: Number(form.elements.port.value || 3306),
+        database: form.elements.database.value.trim(),
+        user: form.elements.user.value.trim(),
+        password: form.elements.password.value,
+      };
+
+      submit.disabled = true;
+      msg.className = "form-msg";
+      msg.textContent = "正在测试连接…";
+      try {
+        const response = await fetch("/database/connections", {
+          method: "POST",
+          headers: headers({ "Content-Type": "application/json" }),
+          body: JSON.stringify(body),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || "连接失败");
+        msg.className = "form-msg ok";
+        msg.textContent = data.message;
+        form.elements.password.value = "";
+        await refreshConnections(true);
+      } catch (error) {
+        msg.className = "form-msg";
+        msg.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    /* ---------- 本地文件分析 ---------- */
+    $("attachFile").addEventListener("click", () => {
+      $("fileMsg").textContent = "";
+      openModal("fileModal");
+      $("filePath").focus();
+    });
+    $("fileClose").addEventListener("click", () => closeModal("fileModal"));
+
+    $("fileSubmit").addEventListener("click", async () => {
+      const path = $("filePath").value.trim();
+      const question = $("fileQuestion").value.trim();
+      const msg = $("fileMsg");
+      const button = $("fileSubmit");
+
+      if (!path) {
+        msg.className = "form-msg";
+        msg.textContent = "请先填写文件路径";
+        return;
+      }
+
+      button.disabled = true;
+      msg.className = "form-msg";
+      msg.textContent = "读取并分析中，长文档可能需要几十秒…";
+      try {
+        const response = await fetch("/files/analyze", {
+          method: "POST",
+          headers: headers({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ path, question, session_id: state.sessionId }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || "分析失败");
+
+        state.sessionId = data.session_id;
+        addMessage("user", "分析文件：" + data.path + (question ? "\n" + question : ""));
+        addMessage("agent", data.answer || "（没有返回内容）", {
+          route: "file",
+          latency_ms: data.latency_ms,
+        });
+        closeModal("fileModal");
+        $("filePath").value = "";
+        $("fileQuestion").value = "";
+        msg.textContent = "";
+      } catch (error) {
+        msg.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    document.querySelectorAll(".modal").forEach((modal) => {
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) modal.hidden = true;
+      });
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      document.querySelectorAll(".modal").forEach((modal) => {
+        modal.hidden = true;
+      });
+    });
+
+    /* ---------- 事件绑定 ---------- */
+    $("composer").addEventListener("submit", (event) => {
+      event.preventDefault();
+      submit();
+    });
+
+    $("input").addEventListener("input", autoResize);
+
+    $("input").addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        submit();
+      }
+    });
+
+    $("newChat").addEventListener("click", newChat);
+    $("mobileNewChat").addEventListener("click", newChat);
+    $("clearChat").addEventListener("click", clearChat);
+
+    loadSessions();
+    renderHistory();
+    renderMessages();
+    loadDomain();
+    $("input").focus();
+  </script>
+</body>
+</html>

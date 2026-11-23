@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# 环境与密钥
+.env
+*.env
+!.env.example
+
+# 运行时产物
+logs/
+exports/
+eval/results.json
+eval/results-*.json
+eval/results/*.json
+data/cache/
+
+# 工具缓存
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/

@@ -1,0 +1,12 @@
+langgraph>=1.0
+langchain-core>=1.0
+langchain-openai>=1.0
+python-dotenv>=1.0
+pydantic>=2.7
+pydantic-settings>=2.3
+PyYAML>=6.0
+PyMySQL>=1.1
+numpy>=1.26
+sentence-transformers>=3.0
+fastapi>=0.110
+uvicorn[standard]>=0.29

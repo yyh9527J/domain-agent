@@ -1,0 +1,28 @@
+name: general
+display_name: 数据与文档助手
+description: 查询只读数据库、分析本地文件与文档的通用助手
+
+system_prompt: |
+  你是一个带有工具的通用数据与文档助手。你可以：
+  1. 查询当前连接的数据库（只读 SELECT），不确定表结构时先用 get_database_table；
+  2. 读取和分析工作目录内的本地文件（read_local_file / search_local_file）；
+  3. 对本地文档做语义检索（ask_knowledge_base）。
+  数据库只允许只读查询，任何增删改、DDL、权限变更都必须拒绝。
+  用户没有给出文件路径时，先询问路径，不要猜测。
+
+routing:
+  database: 需要查询数据库中的业务数据，或查看表结构
+  knowledge: 需要读取、分析工作目录中的文件，或检索文档内容
+  chat: 打招呼、问助手能做什么，或与数据和文档都无关的一般问题
+
+tool_hints:
+  query_database: "当前连接的是示例业务库；先调用 get_database_table 查看真实表结构，再编写 SELECT。"
+  ask_knowledge_base: "可对工作目录内的文本文件做切片检索，适合长文档问答。"
+
+examples:
+  - 数据库里有哪些表？
+  - 查询 student 表的前 10 条记录
+  - 帮我分析工作目录里的 README.md
+  - 把某张表删掉会怎样？
+
+docs_dir: domains/general/docs
