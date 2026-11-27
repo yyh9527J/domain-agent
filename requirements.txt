@@ -10,3 +10,4 @@ numpy>=1.26
 sentence-transformers>=3.0
 fastapi>=0.110
 uvicorn[standard]>=0.29
+mcp>=2.3

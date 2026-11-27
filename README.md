@@ -22,6 +22,7 @@
 - **文件安全边界**：文件工具只能访问工作目录内部，realpath 校验防目录穿越
 - **领域配置化**：提示词、业务表说明、文档目录、评测题全部放在领域包里
 - **双入口**：命令行 REPL + FastAPI HTTP 服务（多轮会话、请求 ID、可选 API Key）
+- **MCP 工具服务**：工具注册表可直接挂载为 MCP Server（stdio），Claude Desktop / Cursor 复用同一套工具与 schema
 - **可观测性**：统一 logging，日志带 `request_id`，工具参数自动脱敏密码
 
 ## 领域包
@@ -195,6 +196,33 @@ Windows 下也可以直接双击 `start.bat`：默认使用 8000，传入参数�
 - **文件分析**（输入框左侧回形针）：输入工作目录内的文件路径，可附带问题，直接读取文件内容后分析。
   路径受 `AGENT_WORKSPACE_ROOT` 限制，不能访问工作目录之外的文件。
 
+### 4. MCP Server（可选）
+
+11 个工具也能以 MCP 协议对外提供，供 Claude Desktop / Cursor / Claude Code 等宿主直接调用，
+不必经过本项目的 LangGraph 编排：
+
+```powershell
+python -m agent_core.mcp_server        # stdio 传输
+```
+
+在宿主的 MCP 配置里挂载（路径按实际位置修改）：
+
+```json
+{
+  "mcpServers": {
+    "domain-agent": {
+      "command": "python",
+      "args": ["-m", "agent_core.mcp_server"],
+      "cwd": "E:\\domain-agent"
+    }
+  }
+}
+```
+
+MCP 侧的 `inputSchema` 直接由 `ToolSpec.parameters` 生成，新增工具只需登记 `SPECS`，
+LangGraph 与 MCP 两个入口同时生效。SQL 只读守卫、工作目录越界校验、参数脱敏在
+MCP 调用路径上同样生效；stdio 模式下日志统一走 stderr，不会污染协议报文。
+
 ## API
 
 ### `POST /chat`
@@ -278,6 +306,7 @@ python -m compileall -q agent_core app eval
 | 结果撑爆上下文 | 行数上限 + 字符数上限，双重截断并提示模型缩小范围 |
 | 首次响应慢 | 向量模型与 LLM 客户端均懒加载，只查库时不加载 bge-m3 |
 | 密码进日志 | 工具参数统一走 `mask_sensitive` 脱敏 |
+| 工具只能给本项目用 | 注册表直接导出 MCP Server，外部宿主复用同一份工具与 schema，不写第二遍 |
 | 单文件难维护 | 接入层 / 会话层 / 图执行层 / 工具层 / 纯逻辑层分层，依赖单向向下 |
 
 ## 与原版的关系
@@ -302,6 +331,7 @@ python -m compileall -q agent_core app eval
 - 提供 FastAPI 服务与 CLI 双入口，支持多轮会话隔离、历史裁剪、`X-Request-ID` 全链路日志和 API Key 鉴权。
 - 实现数据库连接管理与本地文件分析：连接信息脱敏返回、切换前先测连通性，文件路径做工作目录越界校验。
 - 搭建 40 题离线评测：统计总/分类通过率、工具命中率、关键词命中率与 P50/P95 延迟，结果落盘为 JSON，可接入 CI 回归。
+- 将 11 个工具封装为标准 MCP Server（stdio）：`inputSchema` 由 `ToolSpec` 自动生成，LangGraph 与 MCP 共用同一份声明；只读守卫与参数脱敏在 MCP 路径同样生效。
 
 ## Roadmap
 

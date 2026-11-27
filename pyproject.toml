@@ -17,6 +17,7 @@ dependencies = [
     "sentence-transformers>=3.0",
     "fastapi>=0.110",
     "uvicorn[standard]>=0.29",
+    "mcp>=2.3",
 ]
 
 [project.optional-dependencies]
@@ -25,6 +26,7 @@ dev = ["pytest>=8.0", "ruff>=0.6", "httpx>=0.27"]
 [project.scripts]
 domain-agent = "app.cli:main"
 domain-agent-api = "app.main:serve"
+domain-agent-mcp = "agent_core.mcp_server:main"
 
 [build-system]
 requires = ["setuptools>=68"]
